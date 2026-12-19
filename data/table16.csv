@@ -1,0 +1,5 @@
+queries,independent_facts,shared_facts,paper_independent,paper_independent_se,paper_shared,paper_shared_se
+512,512,52,0.044,0.006,0.026,0.004
+2048,2048,205,0.083,0.009,0.035,0.005
+8192,8192,820,0.447,0.023,0.091,0.011
+28672,28672,2868,0.866,0.010,0.563,0.028

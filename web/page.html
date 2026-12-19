@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f9">
+<link rel="icon" href="data:image/svg+xml;base64,__ICON__">
+<meta name="description" content="信息论第 7 组交互实验。复算十元信源的率失真下界，训练小型网络，观察事实复用和编号方式怎样影响参数需求。">
+<title>事实记忆与模型参数量 · 信息论实验室</title>
+<meta name="robots" content="noindex">
+<style id="lab-style">/*__STYLE__*/</style>
+</head>
+<body class="lab-file" data-pagefind-ignore="all">
+<main>
+<h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0">信息论实验室 · 事实记忆与模型参数量</h1>
+<!--LAB:START-->
+<div id="fact-lab" data-no-swup>
+<header class="mast">
+  <div class="shell bar">
+    <div class="brand"><span>信息论实验室</span><span class="group">第 7 组</span></div>
+    <span class="sr" data-pagefind-meta="title">信息论实验室 · 事实记忆与模型参数量</span>
+    <nav aria-label="实验章节">
+      <a href="#theory"><span>01</span>论文复现</a>
+      <a href="#load"><span>02</span>题量对照</a>
+      <a href="#encoding"><span>03</span>等熵实验</a>
+      <a href="#live"><span>04</span>现场训练</a>
+    </nav>
+    <div class="headtools">
+      <a id="back" class="btn subtle" href="/resources/" data-no-swup hidden title="返回博客资料页" aria-label="返回资料页">@@ArrowLeft@@<span>资料页</span></a>
+      <a id="read-report" class="btn" href="/fact-memory/report/" data-no-swup hidden title="实验设计与结果" aria-label="阅读实验报告">@@BookOpen@@<span>实验报告</span></a>
+      <a id="offline" class="btn" href="/fact-memory/offline.html" data-no-swup hidden download="信息论实验室-事实记忆与模型参数量.html" title="下载离线实验" aria-label="下载离线实验">@@FileDown@@<span>离线版</span></a>
+      <button class="btn" id="full" title="切换全屏演示" aria-label="全屏演示">@@Maximize@@<span>全屏</span></button>
+    </div>
+  </div>
+</header>
+<div class="shell lab-content">
+<noscript>请启用 JavaScript。计算和训练都在本机进行，无需联网。</noscript>
+
+<section id="encoding" class="pane" aria-labelledby="enc-title">
+  <div class="hero">
+    <div><h2 id="enc-title">同样的事实，换种编号会更难记吗？</h2>
+      <p>128 条独立事实的联合熵为 425.21 bit。每条事实有 10 种问法，8 种用于训练，2 种留作测试。</p></div>
+    <a class="btn accent" href="#live">@@Play@@现场训练</a>
+  </div>
+  <div class="bench">
+    <article class="plot panel">
+      <div class="line">
+        <div class="tabs" id="split" aria-label="评估范围">
+          <button data-val="seen">训练原题</button><button data-val="held">同一事实的新问法</button><button data-val="unseen">全新事实</button>
+        </div>
+        <div class="actions"><button class="icon" data-save="encoding" aria-label="下载等熵实验曲线 SVG" title="下载曲线 SVG">@@Download@@</button></div>
+      </div>
+      <div class="chart" id="encoding-plot" role="img" aria-label="三种编号下正确率随网络参数量的变化"></div>
+      <div class="plot-note" id="enc-note"></div>
+    </article>
+    <aside class="panel controls" aria-label="模型与达标条件">
+      <div class="line"><h3>达标所需参数量</h3><button class="icon" data-reset="encoding" title="还原条件" aria-label="还原模型条件">@@RotateCcw@@</button></div>
+      <div class="selects">
+        <label>网络结构<select id="arch"><option value="mlp">单隐藏层 MLP</option><option value="att">小型 Transformer</option></select></label>
+        <label>训练步数<select id="steps"><option>100</option><option>250</option><option selected>500</option><option>1000</option></select></label>
+      </div>
+      <label class="slide">平均正确率至少达到 <output for="target" id="target-out">95%</output>
+        <input type="range" id="target" min="50" max="100" step="1" value="95">
+      </label>
+      <div id="thresholds" class="stats" aria-live="polite"></div>
+      <p class="aside-note" id="threshold-note"></p>
+    </aside>
+  </div>
+  <div class="take" id="encoding-take"></div>
+  <div class="more">
+    <details><summary>三种编号如何构造，怎么保证比较公平？@@ChevronDown@@</summary>
+      <div class="bodycopy">
+        <p>给每个实体独立抽取一个 0 到 9 的答案。128 条训练事实有 <b>128 log₂10 ≈ 425.21 bit</b> 的信源联合熵。问法 <i>j</i> 取 0 至 9，其中 3 和 6 整体留出。另有 128 个实体完全不参与训练。合成问法由 4 位模板编号表示，不包含自然语言。</p>
+        <p>记 <i>E(g)</i> 为 7 位编号 <i>g</i> 补 1 位偶校验后的 8 位地址，<i>m<sub>a</sub>(j) = E((aj) mod 128)</i>。训练实体的地址为 <i>e = E(g)</i>，新实体的地址翻转最后一位。输入为 8 位地址加 4 位问法，保留问法可使变换一一对应。</p>
+        <div class="tablewrap"><table><thead><tr><th>条件</th><th>送入网络的两个字段</th><th>处理</th></tr></thead><tbody>
+        <tr><th>原始编号</th><td>(u, j)</td><td>u = e ⊕ m₃₇(j)，同一实体随问法换号</td></tr>
+        <tr><th>规则对齐</th><td>(u ⊕ m<sub>â</sub>(j), j)</td><td>只用训练集估计 â，恢复统一编号</td></tr>
+        <tr><th>错误规则</th><td>(u ⊕ m₁₇(j), j)</td><td>固定使用错误系数 17，控制额外运算</td></tr>
+        </tbody></table></div>
+        <p>⊕ 表示按位异或。对每种问法，变换只重排同一组地址。三组的输入集合、标签序列、训练步数、网络结构及初始权重均相同。程序枚举 128 个系数，选择经验条件熵 Ĥ(Y | u ⊕ m<sub>a</sub>(j)) 最小的那个。这里 Y 是答案，计算条件熵时只按还原后的实体地址分组。搜索只读训练题及其标签，已知编码的函数形式，还要存储 <b>7 bit</b> 的系数。</p>
+        <p>训练、留出问法和新实体分别包含 1,024、256、1,280 道题。MLP 使用 12 维 ±1 输入、ReLU 和 10 类输出，宽度 <i>h</i>，网络参数量 <i>P = 23h + 10</i>。Transformer 使用三个 4 位符号和一个读出符，单层双头因果注意力，维度 <i>d</i>，<i>P = 8d² + 44d + 10</i>。两者均从头训练。</p>
+      </div>
+    </details>
+    <details><summary>达标次数、区间和逐点结果@@ChevronDown@@</summary>
+      <div class="bodycopy">
+        <p id="stats-method"></p>
+        <p id="info-bound"></p>
+        <div class="tablewrap compact" id="enc-data"></div>
+        <button class="btn" data-csv="encoding">@@FileDown@@导出当前对照 CSV</button>
+      </div>
+    </details>
+    <details><summary>换随机种子或换留出的问法，结果如何？@@ChevronDown@@</summary>
+      <div class="bodycopy" id="robust"></div>
+    </details>
+  </div>
+</section>
+
+<section id="theory" class="pane" hidden aria-labelledby="theory-title">
+  <div class="hero">
+    <div><h2 id="theory-title">记忆有限时，错误从哪里来？</h2>
+    <p>复现 Wang 等（2026）第 4.2 节。共 5,000 道题，答案从 10 个符号中等概率抽取，未知时猜错的概率为 90%。</p></div>
+    <a class="btn" href="https://aclanthology.org/2026.findings-aacl.232.pdf#page=17" target="_blank" rel="noopener noreferrer">@@BookOpen@@原文附录 B@@ArrowUpRight@@</a>
+  </div>
+  <div class="bench">
+    <article class="plot panel">
+      <div class="line">
+        <div class="tabs" id="view" aria-label="理论曲线">
+          <button data-val="all">总错误率</button><button data-val="parts">误差分解</button><button data-val="rd">率失真函数</button>
+        </div>
+        <button class="icon" data-save="theory" title="下载曲线 SVG" aria-label="下载理论曲线 SVG">@@Download@@</button>
+      </div>
+      <div class="chart" id="theory-plot" role="img" aria-label="十元信源的率失真下界及不同覆盖率下的理论错误率"></div>
+      <div class="plot-note" id="theory-note"></div>
+    </article>
+    <aside class="panel controls">
+      <div class="line"><h3>信源与记忆预算</h3><button class="icon" data-reset="theory" title="恢复论文参数" aria-label="恢复论文参数">@@RotateCcw@@</button></div>
+      <label class="slide">观察到的事实数 M <output for="m" id="m-out">250</output>
+        <input id="m" type="range" min="1" max="500" step="1" value="250">
+      </label>
+      <label class="slide">答案存储预算 B <output for="budget" id="budget-out">160 bit</output>
+        <input id="budget" type="range" min="0" max="3200" step="10" value="160">
+      </label>
+      <div><p class="label">每条事实对应的题数 c</p>
+        <div class="tabs stretch" id="closure" aria-label="每条事实对应的题数"><button data-val="1">1</button><button data-val="2">2</button><button data-val="5">5</button><button data-val="10">10</button></div>
+      </div>
+      <div class="stats" id="theory-stats" aria-live="polite"></div>
+      <p class="aside-note" id="theory-foot"></p>
+    </aside>
+  </div>
+  <div class="take" id="theory-take"></div>
+  <div class="more">
+    <details id="codec"><summary>动手压缩 250 个答案，20 字节能记住多少？@@ChevronDown@@</summary>
+      <div class="bodycopy">
+        <p>本组补充实验固定在表 6 的一个点，独立于上方滑块。共 5,000 题，250 条已见事实各支持 10 题。每条答案有十种可能，两种编码都只能发送 <b>160 bit</b>。</p>
+        <p>第一种方法把前 48 个答案当成一个十进制整数，剩下的猜 0。第二种方法每 25 个答案分成一组，在 65,536 个候选向量中找到答错位置最少的向量。每组只发 16 位编号，解码器按编号查表。</p>
+        <div class="tablewrap" id="code-stats" aria-live="polite"></div>
+        <p class="aside-note">单次结果会波动。已见和总体两列给出期望值或对应的理论下界，未覆盖的一半题目按 90% 错误率计算。向量量化的期望值对随机码本与答案取平均。</p>
+        <p><b>向量量化实际发送的 20 字节</b>　每 4 个十六进制数字代表一个编号。</p>
+        <code id="code-payload"></code>
+        <div id="code-example"></div>
+        <div class="actions"><button class="btn" id="new-message">@@Dices@@换一组答案</button><button class="btn" data-csv="packet">@@FileDown@@导出逐题 CSV</button></div>
+        <p class="aside-note">收发双方预先共享码本。网页固定码本种子为 90017，按每个符号 1 字节展开需要约 1.56 MiB，搜索每组最多比较 65,536 个向量。这些固定开销均未计入每次发送的 20 字节。</p>
+      </div>
+    </details>
+    <details><summary>从率失真函数推到总错误率下界@@ChevronDown@@</summary>
+      <div class="bodycopy">
+        <p>对独立等概的 <i>K</i> 元信源，答对记 0，答错记 1。令 <i>D</i> 为已观察事实的平均错误率，<i>h₂</i> 是二元熵函数。在 <i>0 ≤ D ≤ 1 − 1/K</i> 上，有</p>
+        <div class="equation">R<sub>K</sub>(D) = log₂K − h₂(D) − D log₂(K − 1)</div>
+        <p>若已观察事实共有 <i>M</i> 条，答案共保留至多 <i>B</i> bit，数据处理不等式给出 <i>MR<sub>K</sub>(D) ≤ B</i>。在单调下降段二分求逆，得到 <i>D ≥ δ*(B/M)</i>。每条已观察事实经已知双射可回答 <i>c</i> 道题，覆盖比例 <i>q = cM/N</i>，则</p>
+        <div class="equation">总错误率 ≥ q · δ*(B/M) + (1 − q) · (1 − 1/K)</div>
+        <p>第一项来自已见事实的压缩失真，第二项来自未覆盖的独立事实。查询地址与已知变换不计入答案预算。图中曲线是理论下界，有限长度编码和训练得到的网络不一定达到它。<i>B</i> 的单位是 bit，不能直接换算成神经网络参数个数。</p>
+      </div>
+    </details>
+    <details id="paper-details"><summary>核对论文 27 行数值，含表 2、5、6、7@@ChevronDown@@</summary>
+      <div class="bodycopy"><p id="repro-count"></p>
+        <div class="tabs" id="table-choice" aria-label="文献表号"><button data-val="2">表 2</button><button data-val="5">表 5</button><button data-val="6">表 6</button><button data-val="7">表 7</button></div>
+        <div class="tablewrap compact" id="paper-data"></div>
+        <button class="btn" data-csv="theory">@@FileDown@@导出全部核对值 CSV</button>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="load" class="pane" hidden aria-labelledby="load-title">
+  <div class="hero">
+    <div><h2 id="load-title">题量相同，独立事实少了会怎样？</h2>
+    <p>沿用论文表 16 的题量与分组，比较每题独立抽答案和每 10 道题共享一个答案。纵轴越低，记忆越准确。</p></div>
+    <a class="btn" href="https://aclanthology.org/2026.findings-aacl.232.pdf#page=20" target="_blank" rel="noopener noreferrer">@@BookOpen@@查看表 16@@ArrowUpRight@@</a>
+  </div>
+  <div class="bench">
+    <article class="plot panel">
+      <div class="line">
+        <div class="tabs" id="origin" aria-label="数据来源">
+          <button data-val="both">并排比较</button><button data-val="ours">本组 MLP</button><button data-val="paper">论文原值</button>
+        </div>
+        <button class="icon" data-save="load" title="下载曲线 SVG" aria-label="下载题量曲线 SVG">@@Download@@</button>
+      </div>
+      <div class="chart" id="load-plot" role="img" aria-label="独立与共享事实下本组和原文的错误率随题量变化"></div>
+      <div class="plot-note">实线为本组小网络的测量结果，虚线为原文大模型实验。每个点是 3 个种子的均值，两组绝对数值不可直接等同。</div>
+    </article>
+    <aside class="panel controls">
+      <div class="line"><h3>原题回忆错误率</h3><button class="icon" data-reset="load" aria-label="还原题量选择" title="还原题量">@@RotateCcw@@</button></div>
+      <div class="tabs stretch sizes" id="quantity" aria-label="题目数量">
+        <button data-val="512">512</button><button data-val="2048">2,048</button><button data-val="8192">8,192</button><button data-val="28672">28,672</button>
+      </div>
+      <div id="load-stats" aria-live="polite"></div>
+      <p class="aside-note">共享组每 10 题一组，最后一组可以不足 10 题。两种条件的输入、初始权重和训练步数相同。</p>
+    </aside>
+  </div>
+  <div class="take" id="load-take"></div>
+  <div class="more">
+    <details><summary>哪些条件与原文相同？@@ChevronDown@@</summary>
+      <div class="bodycopy">
+        <p>沿用四档题量、10 类等概答案、两种训练模板、每组最多 10 题，以及种子 3407、2025、1337。每个题号由随机分配的 12 位组地址、4 位组内序号和 1 位模板标志组成。两个模板都训练，只用第一模板报告原题错误率。</p>
+        <p>本组使用 17 → 96 → 10 的 ReLU 网络，固定 2,698 个参数，Adam 全批训练 500 步，学习率 0.03。共享组重复组内第一题的标签。论文的实测部分使用预训练语言模型、文本输入和 LoRA。这里在小网络上检查变化方向，未复训原论文的大模型。</p>
+        <p>这里同时改变了独立答案的数量和每条事实的重复次数。下一组实验固定两者，再比较不同编号。</p>
+        <button class="btn" data-csv="load">@@FileDown@@导出均值与标准误 CSV</button>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="live" class="pane" hidden aria-labelledby="live-title">
+  <div class="hero">
+    <div><h2 id="live-title">现场训练两个网络</h2>
+    <p>用同一份随机答案和同一组初始权重，比较直接读取编号与先从训练题推断编号规则。计算全程在浏览器内完成。</p></div>
+    <div class="actions">
+      <button class="btn" id="lesson" title="种子 3407，系数 37，宽度 96，训练 500 步，检查新问法">课堂示例</button>
+      <button class="btn accent" id="start">@@Play@@开始训练</button>
+    </div>
+  </div>
+  <div class="bench">
+    <article class="plot panel">
+      <div class="line">
+        <div class="tabs" id="live-split" aria-label="现场训练评估范围"><button data-val="seen">训练原题</button><button data-val="held">同一事实的新问法</button><button data-val="unseen">全新事实</button></div>
+        <button class="icon" data-save="live" aria-label="下载现场训练曲线 SVG" title="下载曲线 SVG">@@Download@@</button>
+      </div>
+      <div class="chart" id="live-plot" role="img" aria-label="现场训练过程正确率曲线"></div>
+      <label id="swap-box" hidden><input type="checkbox" id="swap">只在测试时交换问法 3 和 6 的地址规则</label>
+      <div class="plot-note" id="live-note"></div>
+    </article>
+    <aside class="panel controls">
+      <div class="line"><h3>训练设置</h3><button class="icon" data-reset="live" title="恢复训练设置" aria-label="恢复训练设置">@@RotateCcw@@</button></div>
+      <div class="selects double">
+        <label>随机种子<select id="live-seed"><option>3407</option><option>2025</option><option>1337</option></select></label>
+        <label>生成系数 a<select id="live-key"><option>37</option><option>11</option><option>79</option><option>103</option></select></label>
+        <label>隐藏层宽度 h<select id="live-w"><option>8</option><option>11</option><option selected>16</option><option>32</option><option>64</option><option>96</option></select></label>
+        <label>步数<select id="live-steps"><option>100</option><option selected>250</option><option>500</option><option>1000</option></select></label>
+      </div>
+      <div id="progress"><div class="line"><span id="live-status" role="status"></span><b id="live-counter"></b></div><progress id="progress-value" value="0" max="250"></progress></div>
+      <div id="live-stats"></div>
+    </aside>
+  </div>
+  <div class="take" id="live-take"></div>
+  <div class="panel query" id="query" hidden>
+    <div class="line"><h3>抽一道题，检查两组预测</h3><button id="next-error" class="btn">@@Dices@@找一道预测不同的题</button></div>
+    <div class="querygrid">
+      <label>实体编号 g<input type="number" min="0" max="127" value="23" id="entity"></label>
+      <label>问法 j<select id="form"></select></label>
+      <label>实体来源<select id="pool"><option value="old">训练中出现过</option><option value="new">新实体</option></select></label>
+    </div>
+    <div id="example" aria-live="polite"></div>
+    <button class="btn" data-csv="live">@@FileDown@@导出本次训练 CSV</button>
+  </div>
+  <div class="more"><details><summary>现场训练怎样与正式实验对应？@@ChevronDown@@</summary>
+    <div class="bodycopy">
+      <p>现场程序重新构造数据，枚举系数、计算条件熵，随后用交叉熵损失、全批梯度和 Adam 同时训练两个单隐藏层网络。学习率 0.03，激活函数为 ReLU。训练只使用 8 种问法，问法 3 和 6 留出，另设 128 个全新实体。</p>
+      <p>复用正式实验三组种子的随机标签。浏览器采用 JavaScript 双精度计算和独立初始化器，正式扫描采用 PyTorch 单精度计算。现场单次结果会有差异，不能替代多次训练的统计结果。</p>
+      <p>课堂示例选用种子 3407、系数 37、宽度 96 和 500 步。完成后可勾选交换规则。此时仅对两种留出问法互换生成地址时用的偏移量，题目仍标原问法，权重、标签、估计出的系数都不变。导出的 CSV 用 swapped 记录这组对照。</p>
+    </div>
+  </details></div>
+</section>
+</div>
+<footer class="shell foot">
+  <span>信息论课程实验 · 第 7 组</span>
+  <a href="https://aclanthology.org/2026.findings-aacl.232.pdf" target="_blank" rel="noopener noreferrer">Wang 等，The Cost of Compression（2026）@@ArrowUpRight@@</a>
+</footer>
+<script id="experiment" type="application/json">__JSON__</script>
+<script id="live-source" type="text/plain">/*__LIVE__*/</script>
+<script>/*__ECHARTS__*/</script>
+<script>(() => {
+/*__APP__*/
+})();</script>
+</div>
+<!--LAB:END-->
+</main>
+</body>
+</html>

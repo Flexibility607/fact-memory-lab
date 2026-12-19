@@ -1,0 +1,3 @@
+# Tested on CPython 3.12.7 with the CPU build of PyTorch 2.5.1.
+numpy==1.26.4
+torch==2.5.1

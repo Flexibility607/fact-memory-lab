@@ -1,0 +1,6 @@
+# Keep the checked-in bytes of experiment records and bundled assets on every OS.
+* -text
+*.py diff=python
+*.svg linguist-generated=true
+web/vendor/* linguist-vendored=true
+site/index.html linguist-generated=true
